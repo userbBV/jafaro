@@ -1,0 +1,98 @@
+name: jafaro
+description: Application JAFARO avec Firebase Auth
+publish_to: 'none'
+version: 1.0.0+1
+
+environment:
+  sdk: ">=3.0.0 <4.0.0"
+
+dependencies:
+  flutter:
+    sdk: flutter
+  pointycastle: ^3.7.3
+  encrypt: ^5.0.1
+  http: 1.5.0
+  shared_preferences: ^2.0.15
+  crypto: ^3.0.2
+  # Firebase Core Services
+  firebase_core: ^3.7.0
+  firebase_auth: ^5.1.2
+  cloud_firestore: ^5.4.4
+  firebase_functions: 0.0.1-dev
+  firebase_storage: ^12.1.0
+  firebase_analytics: ^11.6.0 # Ajoutez cette ligne
+  firebase_messaging: ^15.0.4
+  url_launcher: ^6.1.11
+  video_player: ^2.8.1 # Utilisez la dernière version
+  # Pour les paiements
+  flutter_stripe: 12.1.0        # Pour les cartes bancaires
+  intl: ^0.20.2
+  convert: ^3.1.1
+  # Pour la géolocalisation
+# Pour les fonctions mathématiques
+  flutter_map: 8.2.2
+  latlong2: ^0.9.0
+  geolocator: 14.0.2
+  geocoding: 4.0.0
+  google_maps_flutter: 2.13.1
+  vector_math: ^2.1.0
+    # State Management
+  provider: 6.1.5+1
+  
+  # Internationalization
+  easy_localization: ^3.0.5
+  
+  # UI & Icons
+  google_fonts: 6.3.2
+  cupertino_icons: ^1.0.6
+  
+  # Image Handling
+  image_picker: 1.2.0
+  cached_network_image: ^3.3.1
+  
+ 
+  # Notifications
+  flutter_local_notifications: 19.5.0
+  # Utilities
+  uuid: ^4.5.1
+  path_provider: ^2.1.2
+  
+  # HTTP Requests
+  country_list_pick: ^1.0.1+6
+  country_picker: ^2.0.26
+  flutter_slidable: 4.0.3
+  googleapis_auth: ^2.0.0
+  webview_flutter: ^4.13.0
+  cloud_functions: ^5.6.2
+  firebase_app_check: ^0.3.2+10
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_launcher_icons: ^0.14.4
+  flutter_lints: ^3.0.2
+
+flutter:
+  uses-material-design: true
+  
+  assets:
+    - assets/images/logo.png
+    - assets/images/pub.png
+    - assets/lang/fr.json
+    - assets/lang/mg.json
+    
+  # Custom fonts
+  fonts:
+    - family: Poppins
+      fonts:
+        - asset: assets/fonts/Poppins-Regular.ttf
+        - asset: assets/fonts/Poppins-Bold.ttf
+          weight: 700
+        - asset: assets/fonts/Poppins-Medium.ttf
+          weight: 500
+
+flutter_icons:
+  android: true
+  ios: true
+  image_path: "assets/icon/app_icon.png"
+  adaptive_icon_background: "#ffffff"
+  adaptive_icon_foreground: "assets/icon/app_icon.png"

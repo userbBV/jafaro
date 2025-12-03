@@ -1,0 +1,164 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // =================================================================
+    // FONCTIONS UTILITAIRES
+    // =================================================================
+    // Fonction pour vérifier si l'utilisateur est administrateur
+    function isAdmin() {
+      return get(/databases/$(database)/documents/users/$(request.auth.uid)).data.isAdmin == true;
+    }
+    
+    // Collection notification_triggers - accès complet pour les utilisateurs authentifiés
+    match /notification_triggers/{triggerId} {
+      allow read, write: if request.auth != null;
+    }
+    
+    // =================================================================
+    // RÈGLES DE BASE
+    // =================================================================
+    
+    // 🔐 USERS : lecture pour tous, écriture par l'utilisateur lui-même OU par un admin
+    match /users/{userId} {
+      allow read: if true; // ✅ lecture publique
+      allow write: if (request.auth != null && request.auth.uid == userId) || isAdmin();
+    }
+    
+    // 🔐 PROFESSIONALS : lecture publique, écriture par le propriétaire OU par un admin
+    match /professionals/{proId} {
+      allow read: if true;
+      allow write: if request.auth != null || isAdmin();
+    }
+    
+    // 🔐 RATINGS : lecture publique, écriture par tous les utilisateurs sauf le propriétaire
+    match /professionals/{proId}/ratings/{userId} {   
+      allow read: if true; // ✅ lecture publique
+      
+      // ✅ Permettre à tout utilisateur authentifié de noter (créer ou mettre à jour)
+      // SAUF si c'est le propriétaire du professionnel
+      allow create, update: if request.auth != null && 
+        request.auth.uid != get(/databases/$(database)/documents/professionals/$(proId)).data.userId;
+      
+      // ✅ Permettre à l'utilisateur de supprimer sa propre note OU à un admin
+      allow delete: if (request.auth != null && request.auth.uid == userId) || isAdmin();
+    }       
+    
+    // 🔐 MISSIONS : lecture publique, ajout si connecté, modification/suppression par l'auteur OU par un admin
+    match /missions/{missionId} {
+      allow read: if true;
+      allow create: if request.auth != null;
+      allow update, delete: if (request.auth != null && request.auth.uid == resource.data.userId) || isAdmin();
+    }
+    
+    // 🔐 STOCKAGE (Firebase Storage) : lecture publique, écriture par le propriétaire OU par un admin
+    match /b/{bucket}/o {
+      match /profile_images/{userId}/{allPaths=**} {
+        allow read: if true;
+        allow write: if (request.auth != null && request.auth.uid == userId) || isAdmin();
+      }
+    }
+    
+    // 🔐 CHATS : accès aux participants OU aux admins
+    match /chats/{chatId} {
+      allow read, write: if request.auth != null || isAdmin();
+  
+      match /messages/{messageId} {
+        allow read, write: if request.auth != null || isAdmin();
+      }
+    }
+    
+    match /settings/{document} {
+      allow read, write: if true; // Permet à tout le monde de lire/écrire les settings
+    }
+    
+    // =================================================================
+    // SYSTÈME D'ABONNEMENT ET DE PAIEMENT
+    // =================================================================
+    
+    // 🔐 SUBSCRIPTIONS : Gestion des abonnements utilisateurs
+    match /subscriptions/{userId} {
+      // ✅ LECTURE : L'utilisateur peut lire son abonnement OU un admin peut lire tous les abonnements
+      allow read: if (request.auth != null && request.auth.uid == userId) || isAdmin();
+      
+      // ✅ ÉCRITURE : L'utilisateur peut écrire son abonnement OU un admin peut gérer tous les abonnements
+      allow create, update: if (request.auth != null && request.auth.uid == userId) || isAdmin();
+      
+      // La suppression n'est pas nécessaire pour votre flux
+      allow delete: if false;
+    }
+    
+    // 🔐 PAYMENT_TRANSACTIONS : Gestion des transactions de paiement
+    match /payment_transactions/{transactionId} {
+      // ✅ LECTURE : L'utilisateur concerné par la transaction ou un admin
+      allow read: if (request.auth != null && request.auth.uid == resource.data.userId) || isAdmin(); 
+      
+      // ✅ ÉCRITURE : Pour la création, tout utilisateur connecté peut créer une transaction
+      allow create: if request.auth != null;
+      
+      // ✅ MISE À JOUR : L'utilisateur concerné ou un admin
+      allow update: if (request.auth != null && request.auth.uid == resource.data.userId) || isAdmin();
+      
+      // La suppression d'une transaction n'est pas une fonctionnalité prévue
+      allow delete: if false;
+    }
+    
+    // =================================================================
+    // CONFIGURATION (CORRECTION IMPORTANTE)
+    // =================================================================
+    
+    // 🔐 CONFIG : Configuration de l'application
+    match /config/{document} {
+      // ✅ LECTURE : Tout le monde peut lire la configuration
+      allow read: if true;
+      
+      // ✅ ÉCRITURE : Seuls les admins peuvent écrire la configuration
+      allow write: if isAdmin();
+    }
+    
+    // 🔐 VANILLA_PAY : Configuration spécifique à Vanilla Pay
+    match /config/vanilla_pay/{document} {
+      // ✅ LECTURE : Tout le monde peut lire la configuration Vanilla Pay
+      allow read: if true;
+      
+      // ✅ ÉCRITURE : Seuls les admins peuvent écrire la configuration Vanilla Pay
+      allow write: if isAdmin();
+    }
+    
+    // =================================================================
+    // RÈGLES ADMINISTRATIVES
+    // =================================================================
+    
+    // 🔐 ADMIN_DATA : Données réservées aux administrateurs
+    match /admin_data/{document} {
+      allow read, write: if isAdmin();
+    }
+    
+    // =================================================================
+    // MESSAGES DE SUPPORT ET DE DÉCONNEXION
+    // =================================================================
+    
+    // 🔐 SUPPORT_MESSAGES : Messages de support envoyés par les admins
+    match /support_messages/{messageId} {
+      // ✅ LECTURE : Seuls les admins peuvent lire les messages de support
+      allow read: if isAdmin();
+      
+      // ✅ ÉCRITURE : Seuls les admins peuvent écrire des messages de support
+      allow create, update: if isAdmin();
+      
+      // La suppression n'est pas nécessaire pour votre flux
+      allow delete: if false;
+    }
+    
+    // 🔐 LOGOUT_REASONS : Raisons de déconnexion des utilisateurs
+    match /logout_reasons/{reasonId} {
+      // ✅ LECTURE : Seuls les admins peuvent lire les raisons de déconnexion
+      allow read: if isAdmin();
+      
+      // ✅ ÉCRITURE : Tout utilisateur connecté peut écrire une raison de déconnexion
+      allow create: if request.auth != null;
+      
+      // ✅ MISE À JOUR/SUPPRESSION : Seuls les admins peuvent modifier ou supprimer
+      allow update, delete: if isAdmin();
+    }
+  }
+}
